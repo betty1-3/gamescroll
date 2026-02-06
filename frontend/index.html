@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>GameScroll</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+  <div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="logo">
+        <span>GAME</span><br>
+        <span class="scroll-text">SCROLL</span>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-btn active" data-target="home">
+          <span class="icon">🏠</span> Home
+        </button>
+        <button class="nav-btn" data-target="explore">
+          <span class="icon">🚀</span> Explore
+        </button>
+        <button class="nav-btn" data-target="profile">
+          <span class="icon">👤</span> Profile
+        </button>
+
+        <div class="nav-divider"></div>
+
+        <button class="nav-btn scroll-btn" onclick="openScrollPage()">
+
+          <span class="scroll-label">SCROLL</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+      <!-- TOP BAR -->
+      <header class="top-bar">
+        <div class="search-container">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" placeholder="Search for games...">
+        </div>
+      </header>
+
+   
+
+      <!-- HOME PAGE -->
+      <section id="home" class="page active-page">
+        <h1 class="page-title">Home</h1>
+
+        <div class="carousel-container">
+          <button class="nav-arrow prev" id="prevBtn">❮</button>
+
+          <div class="carousel-scene">
+            <div class="carousel-list" id="carouselList">
+              <!-- Cards injected by JS -->
+            </div>
+          </div>
+
+          <button class="nav-arrow next" id="nextBtn">❯</button>
+        </div>
+
+      </section>
+
+      <!-- EXPLORE PAGE -->
+      <section id="explore" class="page hidden">
+        <h1 class="page-title">Explore</h1>
+
+        <div class="category-section">
+          <h2 class="section-title">🔥 Trending Now</h2>
+          <div class="game-row" id="trendingRow"></div>
+        </div>
+
+        <div class="category-section">
+          <h2 class="section-title">⚡ Action Matches</h2>
+          <div class="game-row" id="actionRow"></div>
+        </div>
+
+        <div class="category-section">
+          <h2 class="section-title">🧩 Simulations & Strategy</h2>
+          <div class="game-row" id="simRow"></div>
+        </div>
+      </section>
+
+      <!-- PROFILE PAGE -->
+      <section id="profile" class="page hidden">
+        <h1 class="page-title">Profile</h1>
+        <div class="profile-content">
+          <div class="profile-header">
+            <div class="avatar">G</div>
+            <div class="details">
+              <h2>Guest Player</h2>
+              <p>Level 12 • Pro Member</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+
+</html>

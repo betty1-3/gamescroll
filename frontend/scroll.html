@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GAMESCROLL</title>
+
+    <!-- FONTS & ICONS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-purple: #bf00ff;
+            --accent-green: #ccff00;
+            --bg-deep: #05000a;
+            --bg-card: #0a0014;
+
+            --glass-bg: rgba(20, 0, 40, 0.3);
+            --glass-border: rgba(180, 100, 255, 0.15);
+            --glass-blur: 20px;
+
+            --text-main: #ffffff;
+            --text-dim: #a090b0;
+        }
+
+        /* --- BASE RESET --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-deep);
+            font-family: 'Space Grotesk', sans-serif;
+            overflow: hidden;
+            color: var(--text-main);
+            /* Deep radial gradient background */
+            background-image: radial-gradient(circle at 50% 10%, #1a0033 0%, var(--bg-deep) 60%);
+        }
+
+        /* --- GRAIN OVERLAY --- */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9000;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* --- FEED CONTAINER --- */
+        .feed {
+            height: 100vh;
+            height: 100dvh;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none;
+        }
+
+        .feed::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* --- LOGO --- */
+        .logo {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            font-size: 28px;
+            color: var(--accent-green);
+            animation: bounce-rotate 2s infinite ease-in-out;
+        }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: white;
+            position: relative;
+            display: inline-block;
+            text-shadow: 0 0 10px rgba(191, 0, 255, 0.5);
+        }
+
+        .logo-text::before,
+        .logo-text::after {
+            content: 'GAMESCROLL';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-deep);
+            /* Match bg to hide main text */
+            opacity: 0.8;
+        }
+
+        .logo-text::before {
+            color: var(--primary-purple);
+            animation: glitch-effect 3s infinite linear alternate-reverse;
+            clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+            z-index: -1;
+            transform: translate(-2px, -2px);
+        }
+
+        .logo-text::after {
+            color: var(--accent-green);
+            animation: glitch-effect 2s infinite linear alternate-reverse;
+            clip-path: polygon(0 60%, 100% 60%, 100% 100%, 0 100%);
+            z-index: -2;
+            transform: translate(2px, 2px);
+        }
+
+        @keyframes glitch-effect {
+
+            100% {
+                transform: translate(0)
+            }
+        }
+
+        /* --- CARD STRUCTURE --- */
+        .card {
+            height: 100vh;
+            height: 100dvh;
+            scroll-snap-align: start;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+            /* Let body bg show */
+        }
+
+        /* --- GAME WRAPPER --- */
+        .game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+
+            /* Desktop Constraint similar to mobile view */
+            @media (min-width: 500px) {
+                height: 85vh;
+                width: auto;
+                aspect-ratio: 9/16;
+                border-radius: 24px;
+                border: 1px solid var(--glass-border);
+                box-shadow: 0 0 60px rgba(191, 0, 255, 0.15);
+            }
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background: var(--bg-card);
+        }
+
+        /* --- IFRAME GAME SCREEN --- */
+        .game-screen {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #000;
+        }
+
+        /* --- PLAY OVERLAY --- */
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.5s ease;
+        }
+
+        .play-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 32px;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 30px rgba(191, 0, 255, 0.4);
+        }
+
+        .play-overlay:hover .play-btn {
+            transform: scale(1.2);
+            background: var(--primary-purple);
+            border-color: var(--primary-purple);
+        }
+
+        /* --- SIDE ACTIONS --- */
+        .side-actions {
+            position: absolute;
+            right: 16px;
+            bottom: 120px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 20;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: white;
+            transition: transform 0.2s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.9);
+        }
+
+        .icon-box {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(var(--glass-blur));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover .icon-box {
+            border-color: var(--primary-purple);
+            box-shadow: 0 0 15px rgba(191, 0, 255, 0.3);
+            background: rgba(191, 0, 255, 0.2);
+        }
+
+        .action-label {
+            font-size: 11px;
+            font-weight: 500;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        /* --- DOUBLE TAP HEART --- */
+        .heart-pop {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        .heart-pop i {
+            font-size: 120px;
+            background: linear-gradient(to bottom, #ff0055, #ff00cc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 30px rgba(255, 0, 85, 0.5));
+        }
+
+        .heart-pop.active {
+            animation: popHeart 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes popHeart {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(-10deg);
+                opacity: 0;
+            }
+
+            40% {
+                transform: translate(-50%, -50%) scale(1.5) rotate(0deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(3) rotate(10deg);
+                opacity: 0;
+            }
+        }
+
+        /* --- BOTTOM NAV --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: auto;
+            min-width: 250px;
+            height: 65px;
+            padding: 0 20px;
+
+            background: rgba(10, 5, 20, 0.7);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            border-radius: 35px;
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            gap: 20px;
+        }
+
+        .nav-item {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 22px;
+            padding: 10px;
+            border-radius: 50%;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-item.active {
+            color: white;
+            background: var(--primary-purple);
+            transform: translateY(-20px);
+            box-shadow: 0 5px 20px rgba(191, 0, 255, 0.5);
+        }
+
+        .nav-item:hover {
+            color: white;
+        }
+
+        /* Review Star Effect */
+        .review-trigger {
+            position: relative;
+            overflow: visible;
+        }
+
+        .star-expand {
+            position: absolute;
+            bottom: 0px;
+            right: 0px;
+            height: 48px;
+            background: var(--primary-purple);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 5px;
+            opacity: 0;
+            width: 48px;
+            /* Initial width matches icon */
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: -1;
+            white-space: nowrap;
+        }
+
+        .review-trigger:hover .star-expand {
+            opacity: 1;
+            width: auto;
+            right: -10px;
+            bottom: -5px;
+            pointer-events: auto;
+            z-index: 10;
+            padding-right: 20px;
+            box-shadow: 0 0 20px rgba(191, 0, 255, 0.6);
+        }
+
+        .review-trigger:hover>i {
+            opacity: 0;
+            /* Hide original icon */
+        }
+
+        .star-expand i {
+            color: rgba(0, 0, 0, 0.3);
+            font-size: 18px;
+            transition: 0.2s;
+        }
+
+        .star-expand i:hover {
+            color: #fff;
+            transform: scale(1.3);
+        }
+
+        /* --- MODAL LOGIC --- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 10000;
+            /* Higher than nav (9000) */
+
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+
+            display: flex;
+            align-items: flex-end;
+            /* Bottom sheet flow */
+            justify-content: center;
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 500px;
+            background: #0f0518;
+            border-radius: 32px 32px 0 0;
+            border-top: 1px solid var(--glass-border);
+            padding: 20px 20px 80px 20px;
+            /* Padding bottom for input bar */
+            max-height: 80vh;
+
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+            position: relative;
+        }
+
+        .modal-overlay.open .modal-content {
+            transform: translateY(0);
+        }
+
+        .drag-handle {
+            width: 40px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            margin: 0 auto 5px auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 18px;
+            color: white;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .close-btn {
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-dim);
+        }
+
+        /* Comment List */
+        .comment-list {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            flex: 1;
+            min-height: 200px;
+        }
+
+        .comment {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #333, #111);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .comment-content h4 {
+            font-size: 13px;
+            color: white;
+            margin-bottom: 2px;
+        }
+
+        .comment-content p {
+            font-size: 14px;
+            color: var(--text-dim);
+            line-height: 1.4;
+        }
+
+        /* Comment Input Bar */
+        .comment-input-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px 25px 20px;
+            background: #0f0518;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            border-radius: 0 0 0 0;
+            /* Reset */
+        }
+
+        .comment-input-bar input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            padding: 12px 16px;
+            border-radius: 20px;
+            color: white;
+            font-family: inherit;
+        }
+
+        .comment-input-bar input:focus {
+            outline: 1px solid var(--primary-purple);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary-purple);
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="noise-overlay"></div>
+
+    <div class="logo">
+        <div class="logo-icon"><i class="ri-gamepad-fill"></i></div>
+        <span class="logo-text">GAMESCROLL</span>
+    </div>
+
+    <div class="feed">
+
+        <!-- CARD 1 -->
+        <div class="card" id="card1" data-id="1">
+
+            <div class="game-wrapper" ondblclick="triggerLike('card1')">
+                <iframe class="game-screen" id="g1"></iframe>
+                <div class="heart-pop"><i class="ri-heart-3-fill"></i></div>
+                <div class="play-overlay" onclick="playGame('g1','snake/index.html')">
+                    <div class="play-btn"><i class="ri-play-fill"></i></div>
+                </div>
+
+                <div class="side-actions">
+                    <button class="action-btn" onclick="toggleLike(this)">
+                        <div class="icon-box"><i class="ri-heart-3-line"></i></div>
+                        <span class="action-label">120</span>
+                    </button>
+                    <button class="action-btn" onclick="openModal('comments', 'card1')">
+                        <div class="icon-box"><i class="ri-chat-3-line"></i></div>
+                        <span class="action-label">45</span>
+                    </button>
+                    <!-- Share Button Removed -->
+
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 2 -->
+        <div class="card" id="card2" data-id="2">
+            <div class="game-wrapper" ondblclick="triggerLike('card2')">
+                <iframe class="game-screen" id="g2"></iframe>
+                <div class="heart-pop"><i class="ri-heart-3-fill"></i></div>
+                <div class="play-overlay" onclick="playGame('g2','2048/index.html')">
+                    <div class="play-btn"><i class="ri-play-fill"></i></div>
+                </div>
+
+                <div class="side-actions">
+                    <button class="action-btn" onclick="toggleLike(this)">
+                        <div class="icon-box"><i class="ri-heart-3-line"></i></div>
+                        <span class="action-label">850</span>
+                    </button>
+                    <button class="action-btn" onclick="openModal('comments', 'card2')">
+                        <div class="icon-box"><i class="ri-chat-3-line"></i></div>
+                        <span class="action-label">112</span>
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 3 -->
+        <div class="card" id="card3" data-id="3">
+            <div class="game-wrapper" ondblclick="triggerLike('card3')">
+                <iframe class="game-screen" id="g3"></iframe>
+                <div class="heart-pop"><i class="ri-heart-3-fill"></i></div>
+                <div class="play-overlay" onclick="playGame('g3','flappybird/index.html')">
+                    <div class="play-btn"><i class="ri-play-fill"></i></div>
+                </div>
+
+                <div class="side-actions">
+                    <button class="action-btn" onclick="toggleLike(this)">
+                        <div class="icon-box"><i class="ri-heart-3-line"></i></div>
+                        <span class="action-label">2.1k</span>
+                    </button>
+                    <button class="action-btn" onclick="openModal('comments', 'card3')">
+                        <div class="icon-box"><i class="ri-chat-3-line"></i></div>
+                        <span class="action-label">340</span>
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 4 -->
+        <div class="card" id="card4" data-id="4">
+            <div class="game-wrapper" ondblclick="triggerLike('card4')">
+                <iframe class="game-screen" id="g4"></iframe>
+                <div class="heart-pop"><i class="ri-heart-3-fill"></i></div>
+                <div class="play-overlay" onclick="playGame('g4','taprunner/index.html')">
+                    <div class="play-btn"><i class="ri-play-fill"></i></div>
+                </div>
+
+                <div class="side-actions">
+                    <button class="action-btn" onclick="toggleLike(this)">
+                        <div class="icon-box"><i class="ri-heart-3-line"></i></div>
+                        <span class="action-label">3.5k</span>
+                    </button>
+                    <button class="action-btn" onclick="openModal('comments', 'card4')">
+                        <div class="icon-box"><i class="ri-chat-3-line"></i></div>
+                        <span class="action-label">512</span>
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 5 -->
+        <div class="card" id="card5" data-id="5">
+            <div class="game-wrapper" ondblclick="triggerLike('card5')">
+                <iframe class="game-screen" id="g5"></iframe>
+                <div class="heart-pop"><i class="ri-heart-3-fill"></i></div>
+                <div class="play-overlay" onclick="playGame('g5','shoot/index.html')">
+                    <div class="play-btn"><i class="ri-play-fill"></i></div>
+                </div>
+
+                <div class="side-actions">
+                    <button class="action-btn" onclick="toggleLike(this)">
+                        <div class="icon-box"><i class="ri-heart-3-line"></i></div>
+                        <span class="action-label">12k</span>
+                    </button>
+                    <button class="action-btn" onclick="openModal('comments', 'card5')">
+                        <div class="icon-box"><i class="ri-chat-3-line"></i></div>
+                        <span class="action-label">980</span>
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        
+
+    </div>
+
+    <!-- BOTTOM NAV (3 Buttons + Star Hover) -->
+    <div class="bottom-nav">
+        <div class="nav-item active"><i class="ri-home-5-line"></i></div>
+        <div class="nav-item"><i class="ri-search-line"></i></div>
+        <div class="nav-item review-trigger" onclick="openModal('rate')">
+            <i class="ri-star-line"></i>
+        </div>
+    </div>
+    </div>
+
+
+
+    <!-- COMMENTS MODAL -->
+    <div class="modal-overlay" id="modal-comments" onclick="closeModal(event, 'modal-comments')">
+        <div class="modal-content">
+            <div class="drag-handle"></div>
+            <div class="modal-header">
+                <span>Comments (124)</span>
+                <div class="close-btn" onclick="document.getElementById('modal-comments').classList.remove('open')"><i
+                        class="ri-close-line"></i></div>
+            </div>
+            <div class="comment-list">
+                <div class="comment">
+                    <div class="avatar"></div>
+                    <div class="comment-content">
+                        <h4>cyber_punk_99</h4>
+                        <p>This aesthetic is pure brightness! 🔥🔥</p>
+                    </div>
+                </div>
+                <div class="comment">
+                    <div class="avatar" style="background: linear-gradient(135deg, var(--neon-green), black);"></div>
+                    <div class="comment-content">
+                        <h4>glitch_hunter</h4>
+                        <p>High score check? I got 5000 on snake.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comment Input Bar -->
+            <div class="comment-input-bar">
+                <input type="text" id="commentInput" placeholder="Add a comment for us...">
+                <button class="send-btn" onclick="addComment()"><i class="ri-send-plane-fill"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* ... existing styles ... */
+        /* UPDATE BOTTOM NAV CSS */
+        .bottom-nav {
+            /* Keep existing structure but maybe ensure z-index is high */
+            z-index: 9000;
+        }
+
+        .nav-item {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 24px;
+            padding: 10px;
+            border-radius: 50%;
+            transition: all 0.3s;
+            position: relative;
+            cursor: pointer;
+        }
+
+        /* HIGHLIGHT ONLY ON HOVER */
+        .nav-item:hover {
+            color: var(--primary-purple);
+            transform: translateY(-5px);
+            text-shadow: 0 0 15px rgba(191, 0, 255, 0.6);
+        }
+
+        .nav-item.active {
+            /* Removing persistent active style as requested 'highlight only when cursor hover' */
+            /* We can keep it minimal or remove it. User said "highlight only when cursor hover" */
+            color: rgba(255, 255, 255, 0.5);
+            /* Reset to default if active class is present */
+            box-shadow: none;
+            background: transparent;
+            transform: none;
+        }
+
+        .nav-item.active:hover {
+            color: var(--primary-purple);
+            transform: translateY(-5px);
+        }
+
+        /* REVIEW STAR EFFECT - HOVER ABOVE AND TRANSLUCENT */
+        .review-trigger {
+            position: relative;
+        }
+
+        .star-expand {
+            position: absolute;
+            bottom: 60px;
+            /* Slight adjustment */
+            left: 50%;
+            transform: translateX(-50%) scale(0.8);
+
+            height: auto;
+            width: auto;
+
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 10px 15px 30px 15px;
+            /* Extra bottom padding to bridge gap to icon */
+            margin-bottom: -15px;
+            /* Pull it down closer */
+
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+
+            /* Clip path to only show the pill shape and not the invisi-padding if needed, 
+               but for hover detection the padding is good. 
+               Let's trust the padding technique for bridging. */
+        }
+
+        .review-trigger:hover .star-expand {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) scale(1);
+            bottom: 65px;
+        }
+
+        .star-expand i {
+            color: rgba(255, 255, 255, 0.3);
+            /* Default dim */
+            font-size: 20px;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+
+        .star-expand i:hover,
+        .star-expand i:hover~i {
+            /* CSS sibling selector approach for star rating usually requires row-reverse or JS. 
+               For simple hover: just highlight the one hovered or all. 
+               User said "only yellow when we hover cursor". 
+               Let's make hovered star yellow. */
+            color: #ffd700;
+            /* Yellow */
+            transform: scale(1.2);
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        /* Better star rating hover effect (all previous stars light up) requires flex-direction: row-reverse trick */
+        .star-expand {
+            flex-direction: row-reverse;
+        }
+
+        .star-expand i:hover,
+        .star-expand i:hover~i {
+            color: #ffd700;
+        }
+
+        /* LOGO FUN UPGRADE */
+        .logo {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            pointer-events: auto;
+            /* Allow interaction */
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .logo:hover {
+            transform: scale(1.05) rotate(-2deg);
+        }
+
+        .logo-icon {
+            font-size: 32px;
+            color: var(--accent-green);
+            animation: bounce-crazy 2s infinite ease-in-out;
+            filter: drop-shadow(0 0 10px var(--accent-green));
+        }
+
+        @keyframes bounce-crazy {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            25% {
+                transform: translateY(-5px) rotate(-15deg);
+            }
+
+            50% {
+                transform: translateY(0) rotate(0deg) scale(1.2);
+            }
+
+            75% {
+                transform: translateY(-3px) rotate(15deg);
+            }
+        }
+
+        .logo-text {
+            font-weight: 800;
+            font-size: 26px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: white;
+            position: relative;
+            background: linear-gradient(to right, #fff, #bf00ff, #ccff00, #fff);
+            background-size: 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: rainbow-move 5s infinite linear;
+        }
+
+        @keyframes rainbow-move {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            100% {
+                background-position: 100% 50%;
+            }
+        }
+
+        /* Removed glitch effect overrides for cleaner 'fun' look, or keep pseudo-elements hidden if not needed */
+        .logo-text::before,
+        .logo-text::after {
+            display: none;
+        }
+    </style>
+
+    <!-- RATE MODAL -->
+    <div class="modal-overlay" id="modal-rate" onclick="closeModal(event, 'modal-rate')">
+        <div class="glass-card modal-content" style="text-align: center;">
+            <div class="modal-header">
+                <span>Rate This Game</span>
+                <i class="ri-close-line close-btn" onclick="closeModal(event, 'modal-rate')"></i>
+            </div>
+            <div style="padding: 20px 0;">
+                <p style="color: rgba(255,255,255,0.7); margin-bottom: 20px;">Loving the gameplay? Rate for the creator!
+                    💜</p>
+                <div class="star-rating-container">
+                    <i class="ri-star-line" data-value="1"></i>
+                    <i class="ri-star-line" data-value="2"></i>
+                    <i class="ri-star-line" data-value="3"></i>
+                    <i class="ri-star-line" data-value="4"></i>
+                    <i class="ri-star-line" data-value="5"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .star-rating-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .star-rating-container i {
+            font-size: 32px;
+            color: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: transform 0.2s, color 0.1s;
+        }
+
+        .star-rating-container i:hover {
+            transform: scale(1.2);
+        }
+
+        .star-rating-container i.active {
+            color: #ffd700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        }
+    </style>
+
+    <script>
+        // --- GAME LOAD ---
+        function playGame(id, file) {
+            const iframe = document.getElementById(id);
+            if (!iframe.src || iframe.src === 'about:blank') {
+                iframe.src = "games/" + file;
+            }
+            const overlay = iframe.parentElement.querySelector('.play-overlay');
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.style.display = 'none', 500);
+        }
+
+        // --- LIKE LOGIC ---
+        function toggleLike(btn) {
+            const icon = btn.querySelector('i');
+            const countSpan = btn.querySelector('.action-label');
+            let count = countSpan.textContent;
+
+            if (icon.classList.contains('ri-heart-3-line')) {
+                icon.className = 'ri-heart-3-fill';
+                icon.style.color = '#ff0055';
+                if (!count.includes('k')) countSpan.textContent = parseInt(count) + 1;
+            } else {
+                icon.className = 'ri-heart-3-line';
+                icon.style.color = 'white';
+                if (!count.includes('k')) countSpan.textContent = parseInt(count) - 1;
+            }
+        }
+
+        function triggerLike(cardId) {
+            const card = document.getElementById(cardId);
+            const heartPop = card.querySelector('.heart-pop');
+            const likeBtn = card.querySelector('.side-actions .action-btn:first-child');
+            const icon = likeBtn.querySelector('i');
+
+            heartPop.classList.remove('active');
+            void heartPop.offsetWidth;
+            heartPop.classList.add('active');
+
+            if (icon.classList.contains('ri-heart-3-line')) {
+                toggleLike(likeBtn);
+            }
+        }
+
+        // --- MODAL & COMMENT LOGIC ---
+        let currentCardId = null;
+
+        function updateCommentCount() {
+            const count = document.querySelectorAll('.comment-list .comment').length;
+            const headerSpan = document.querySelector('#modal-comments .modal-header span');
+            headerSpan.innerText = `Comments (${count})`;
+        }
+
+        function openModal(type, cardId) {
+            if (cardId) currentCardId = cardId;
+            const id = 'modal-' + type;
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.add('open');
+                if (type === 'comments') updateCommentCount();
+            }
+        }
+
+        function closeModal(e, id) {
+            if (e.target.id === id || e.target.classList.contains('close-btn') || e.target.parentElement.classList.contains('close-btn')) {
+                document.getElementById(id).classList.remove('open');
+            }
+        }
+
+        function addComment() {
+            const input = document.getElementById('commentInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const list = document.querySelector('.comment-list');
+            const newComment = document.createElement('div');
+            newComment.className = 'comment';
+            newComment.innerHTML = `
+                <div class="avatar" style="background: linear-gradient(135deg, white, #bf00ff);"></div>
+                <div class="comment-content">
+                    <h4>You</h4>
+                    <p>${text}</p>
+                </div>
+            `;
+            list.insertBefore(newComment, list.firstChild);
+            input.value = '';
+            updateCommentCount();
+
+            if (currentCardId) {
+                const card = document.getElementById(currentCardId);
+                const commentBtnLabel = card.querySelector('.side-actions .action-btn:nth-child(2) .action-label');
+                if (!commentBtnLabel.innerText.includes('k')) {
+                    let c = parseInt(commentBtnLabel.innerText);
+                    commentBtnLabel.innerText = c + 1;
+                }
+            }
+        }
+
+        document.getElementById('commentInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') addComment();
+        });
+
+        window.onload = function () {
+            updateCommentCount();
+            initRating();
+            // Update review-trigger to open the modal
+            const reviewTrigger = document.querySelector('.review-trigger > i');
+            if (reviewTrigger) {
+                reviewTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openModal('rate');
+                });
+            }
+        };
+
+        // --- RATE UI LOGIC ---
+        function initRating() {
+            const stars = document.querySelectorAll('.star-rating-container i');
+            let selectedRating = 0;
+            const feedbackText = document.querySelector('#modal-rate p');
+            const originalText = "Loving the gameplay? Rate for the creator! 💜";
+
+            stars.forEach((star, index) => {
+                const val = index + 1;
+
+                // Mouse enter: highlight all up to this one (preview)
+                star.addEventListener('mouseenter', () => {
+                    highlightTo(val);
+                });
+
+                // Click: Set persistent rating
+                star.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedRating = val;
+                    highlightTo(selectedRating);
+
+                    // Visual feedback in text
+                    feedbackText.innerText = `You rated ${val} stars! ⭐`;
+                    feedbackText.style.color = '#ffd700';
+                    feedbackText.style.textShadow = '0 0 10px rgba(255, 215, 0, 0.5)';
+
+                    // Auto-close after a moment to let them see it
+                    setTimeout(() => {
+                        document.getElementById('modal-rate').classList.remove('open');
+                        // Reset text for next time (optional, or keep it)
+                        setTimeout(() => {
+                            feedbackText.innerText = originalText;
+                            feedbackText.style.color = 'rgba(255,255,255,0.7)';
+                            feedbackText.style.textShadow = 'none';
+                        }, 500);
+                    }, 1500);
+                });
+            });
+
+            const container = document.querySelector('.star-rating-container');
+            if (container) {
+                container.addEventListener('mouseleave', () => {
+                    // On leave, snap back to selected rating (persistence!)
+                    highlightTo(selectedRating);
+                });
+            }
+        }
+
+        function highlightTo(count) {
+            const stars = document.querySelectorAll('.star-rating-container i');
+            stars.forEach((s, i) => {
+                if (i < count) {
+                    s.classList.remove('ri-star-line');
+                    s.classList.add('ri-star-fill');
+                    s.classList.add('active');
+                } else {
+                    s.classList.remove('ri-star-fill');
+                    s.classList.remove('active');
+                    s.classList.add('ri-star-line');
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

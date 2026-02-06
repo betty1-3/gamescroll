@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+
+<title>2048</title>
+
+<style>
+html,body{
+margin:0;
+padding:0;
+width:100%;
+height:100%;
+overflow:hidden;
+background: radial-gradient(circle, #1b1b1b, #0b0b0b);
+font-family:"Segoe UI",sans-serif;
+color:#fff;
+}
+
+.phone{
+width:100%;
+height:100%;
+padding:20px;
+display:flex;
+flex-direction:column;
+align-items:center;
+}
+
+h1{margin:10px 0 4px;font-size:36px;}
+
+#score{font-size:14px;color:#aaa;margin-bottom:6px;}
+#hint{font-size:12px;color:#777;margin-bottom:16px;}
+
+.game-area{flex:1;display:flex;align-items:center;}
+
+#board{
+width:260px;
+height:260px;
+background:#1a1a1a;
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:6px;
+padding:6px;
+border-radius:16px;
+box-shadow:inset 0 0 0 2px #2c2c2c;
+}
+
+.tile{
+background:#2e2e2e;
+border-radius:8px;
+font-size:18px;
+font-weight:600;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.x2{background:#3a3a3a;}
+.x4{background:#505050;}
+.x8{background:#ff9800;}
+.x16{background:#ff7043;}
+.x32{background:#f44336;}
+.x64{background:#e91e63;}
+.x128{background:#9c27b0;}
+.x256{background:#673ab7;}
+.x512{background:#3f51b5;}
+.x1024{background:#2196f3;}
+.x2048{background:#00e5ff;color:#000;}
+</style>
+
+</head>
+
+<body>
+
+<div class="phone">
+<h1>2048</h1>
+<div id="score">Score: 0</div>
+<div id="hint">Arrow Keys</div>
+
+<div class="game-area">
+<div id="board"></div>
+</div>
+</div>
+
+<script>
+let board=[];
+let score=0;
+let paused=false;
+let showingGameOver=false;
+
+// block page scrolling
+window.addEventListener("keydown",e=>{
+if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
+});
+
+// pause from feed
+window.addEventListener("message",e=>{
+if(e.data==="pause") paused=true;
+});
+
+function init(){
+paused=false;
+showingGameOver=false;
+board=Array(4).fill().map(()=>Array(4).fill(0));
+score=0;
+addTile();
+addTile();
+draw();
+}
+
+function addTile(){
+let empty=[];
+for(let r=0;r<4;r++)
+for(let c=0;c<4;c++)
+if(board[r][c]===0) empty.push([r,c]);
+
+if(!empty.length) return;
+let [r,c]=empty[Math.floor(Math.random()*empty.length)];
+board[r][c]=Math.random()<.9?2:4;
+}
+
+function draw(){
+const b=document.getElementById("board");
+b.innerHTML="";
+document.getElementById("score").innerText="Score: "+score;
+
+board.flat().forEach(v=>{
+const t=document.createElement("div");
+t.className="tile";
+if(v){
+t.textContent=v;
+t.classList.add("x"+v);
+}
+b.appendChild(t);
+});
+}
+
+function slide(row){
+row=row.filter(x=>x);
+for(let i=0;i<row.length-1;i++){
+if(row[i]===row[i+1]){
+row[i]*=2;
+score+=row[i];
+row[i+1]=0;
+}
+}
+row=row.filter(x=>x);
+while(row.length<4)row.push(0);
+return row;
+}
+
+function rotate(){
+board=board[0].map((_,i)=>board.map(r=>r[i]).reverse());
+}
+
+function moveLeft(){
+let moved=false;
+for(let r=0;r<4;r++){
+let n=slide(board[r]);
+if(n.toString()!=board[r].toString()) moved=true;
+board[r]=n;
+}
+return moved;
+}
+
+function canMove(){
+for(let r=0;r<4;r++)
+for(let c=0;c<4;c++){
+if(board[r][c]===0) return true;
+if(c<3 && board[r][c]===board[r][c+1]) return true;
+if(r<3 && board[r][c]===board[r+1][c]) return true;
+}
+return false;
+}
+
+function showGameOver(){
+if(showingGameOver) return;
+showingGameOver=true;
+
+const overlay=document.createElement("div");
+overlay.style.position="absolute";
+overlay.style.inset="0";
+overlay.style.display="flex";
+overlay.style.alignItems="center";
+overlay.style.justifyContent="center";
+overlay.style.fontSize="48px";
+overlay.style.fontWeight="900";
+overlay.style.background="rgba(0,0,0,.6)";
+overlay.innerText="GAME OVER";
+
+document.body.appendChild(overlay);
+
+setTimeout(()=>{
+overlay.remove();
+init();
+},3000);
+}
+
+document.addEventListener("keydown",e=>{
+if(paused||showingGameOver) return;
+
+let moved=false;
+
+if(e.key==="ArrowLeft") moved=moveLeft();
+if(e.key==="ArrowRight"){rotate();rotate();moved=moveLeft();rotate();rotate();}
+if(e.key==="ArrowUp"){rotate();rotate();rotate();moved=moveLeft();rotate();}
+if(e.key==="ArrowDown"){rotate();moved=moveLeft();rotate();rotate();rotate();}
+
+if(moved){
+addTile();
+draw();
+
+if(!canMove()) showGameOver();
+}
+});
+
+init();
+</script>
+
+</body>
+</html>

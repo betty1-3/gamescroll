@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+
+<style>
+html,body{
+margin:0;
+padding:0;
+width:100%;
+height:100%;
+overflow:hidden;
+background:#0b0f1a;
+}
+
+canvas{
+display:block;
+width:100%;
+height:100%;
+background:#111;
+}
+</style>
+
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+}
+resize();
+window.addEventListener("resize",resize);
+
+const box=20;
+let cols,rows;
+let snake,food,dir,score,speed,loop;
+let gameOver=false;
+let showingGameOver=false;
+
+// block page scrolling
+window.addEventListener("keydown",e=>{
+if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)){
+e.preventDefault();
+}
+});
+
+// pause from parent feed
+window.addEventListener("message",e=>{
+if(e.data==="pause") gameOver=true;
+});
+
+// INIT
+function init(){
+cols=Math.floor(canvas.width/box);
+rows=Math.floor(canvas.height/box);
+
+snake=[{x:Math.floor(cols/2),y:Math.floor(rows/2)}];
+food=randomFood();
+dir="right";
+score=0;
+speed=180;
+gameOver=false;
+showingGameOver=false;
+
+clearInterval(loop);
+loop=setInterval(game,speed);
+}
+
+// FOOD
+function randomFood(){
+return{
+x:Math.floor(Math.random()*cols),
+y:Math.floor(Math.random()*rows)
+};
+}
+
+// INPUT
+function setDir(d){
+if(
+(d==="left"&&dir!=="right")||
+(d==="right"&&dir!=="left")||
+(d==="up"&&dir!=="down")||
+(d==="down"&&dir!=="up")
+) dir=d;
+}
+
+document.addEventListener("keydown",e=>{
+if(showingGameOver)return;
+
+if(e.key==="ArrowUp")setDir("up");
+if(e.key==="ArrowDown")setDir("down");
+if(e.key==="ArrowLeft")setDir("left");
+if(e.key==="ArrowRight")setDir("right");
+});
+
+// GAME OVER overlay
+function showGameOver(){
+if(showingGameOver) return;
+showingGameOver=true;
+clearInterval(loop);
+setTimeout(init,3000);
+}
+
+// LOOP
+function game(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// grid
+ctx.strokeStyle="#1a1a1a";
+for(let i=0;i<cols;i++){
+ctx.beginPath();
+ctx.moveTo(i*box,0);
+ctx.lineTo(i*box,canvas.height);
+ctx.stroke();
+}
+for(let i=0;i<rows;i++){
+ctx.beginPath();
+ctx.moveTo(0,i*box);
+ctx.lineTo(canvas.width,i*box);
+ctx.stroke();
+}
+
+// snake
+snake.forEach((s,i)=>{
+ctx.fillStyle=i===0?"white":"#bbb";
+ctx.fillRect(s.x*box,s.y*box,box,box);
+});
+
+// food
+ctx.fillStyle="yellow";
+ctx.fillRect(food.x*box,food.y*box,box,box);
+
+// move
+let head={...snake[0]};
+if(dir==="right")head.x++;
+if(dir==="left")head.x--;
+if(dir==="up")head.y--;
+if(dir==="down")head.y++;
+
+// collision
+if(
+head.x<0||head.y<0||
+head.x>=cols||head.y>=rows||
+snake.some(s=>s.x===head.x&&s.y===head.y)
+){
+gameOver=true;
+}
+
+// eat
+if(!gameOver && head.x===food.x && head.y===food.y){
+score++;
+food=randomFood();
+
+if(score%5===0){
+speed=Math.max(80,speed-20);
+clearInterval(loop);
+loop=setInterval(game,speed);
+}
+}else if(!gameOver){
+snake.pop();
+}
+
+snake.unshift(head);
+
+// score
+ctx.fillStyle="white";
+ctx.font="20px sans-serif";
+ctx.fillText("Score: "+score,20,30);
+
+if(gameOver){
+ctx.font="40px sans-serif";
+ctx.fillText("GAME OVER",canvas.width/2-120,canvas.height/2);
+showGameOver();
+}
+}
+
+init();
+</script>
+
+</body>
+</html>

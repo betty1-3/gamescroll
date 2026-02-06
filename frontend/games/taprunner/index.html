@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+
+<style>
+html,body{
+    margin:0;
+    padding:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:radial-gradient(circle at top,#0f0f1a,#05050a);
+}
+
+canvas{
+    display:block;
+    width:100%;
+    height:100%;
+}
+</style>
+
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+    canvas.width=window.innerWidth;
+    canvas.height=window.innerHeight;
+}
+resize();
+window.addEventListener("resize",resize);
+
+let gravity=.55;
+let baseSpeed=4.8;
+let speed=baseSpeed;
+let gameOver=false;
+let score=0;
+
+let groundY;
+
+const runner={
+    x:()=>canvas.width*.25,
+    y:0,
+    vy:0,
+    jumping:false,
+    frame:0
+};
+
+let obstacles=[];
+let stars=[];
+let planets=[];
+
+// stars
+for(let i=0;i<120;i++){
+stars.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+r:Math.random()*1.5+.3,
+a:Math.random()
+});
+}
+
+// planets
+planets.push({x:canvas.width*.7,y:120,r:38,color:"#6f6bff"});
+planets.push({x:canvas.width*.3,y:200,r:22,color:"#ff6bb3"});
+
+function reset(){
+obstacles=[];
+score=0;
+speed=baseSpeed;
+gameOver=false;
+runner.y=groundY;
+runner.vy=0;
+}
+
+function spawnObstacle(){
+obstacles.push({x:canvas.width+20,w:26,h:60});
+}
+
+setInterval(()=>{if(!gameOver)spawnObstacle();},1500);
+
+function jump(){
+if(!runner.jumping){
+runner.vy=-11.5;
+runner.jumping=true;
+}
+}
+
+canvas.addEventListener("mousedown",jump);
+canvas.addEventListener("touchstart",e=>{e.preventDefault();jump();});
+
+function drawBackground(){
+stars.forEach(s=>{
+s.a+=.01;
+ctx.fillStyle=`rgba(255,255,255,${.25+Math.sin(s.a)*.35})`;
+ctx.beginPath();
+ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+ctx.fill();
+});
+
+planets.forEach(p=>{
+ctx.shadowColor=p.color;
+ctx.shadowBlur=30;
+ctx.fillStyle=p.color;
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+ctx.fill();
+});
+ctx.shadowBlur=0;
+}
+
+function drawRunner(){
+ctx.save();
+ctx.translate(runner.x(),runner.y);
+
+ctx.strokeStyle="#c3b8ff";
+ctx.fillStyle="#c3b8ff";
+ctx.lineWidth=4;
+ctx.shadowColor="#7a6cff";
+ctx.shadowBlur=18;
+
+ctx.beginPath();ctx.arc(0,-60,12,0,Math.PI*2);ctx.fill();
+
+ctx.strokeStyle="#c3b8ff";
+ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(0,-10);ctx.stroke();
+
+ctx.beginPath();
+ctx.moveTo(0,-34);
+ctx.lineTo(-18+Math.sin(runner.frame)*6,-20);
+ctx.moveTo(0,-34);
+ctx.lineTo(18-Math.sin(runner.frame)*6,-20);
+ctx.stroke();
+
+ctx.beginPath();
+ctx.moveTo(0,-10);
+ctx.lineTo(-14+Math.sin(runner.frame)*8,28);
+ctx.moveTo(0,-10);
+ctx.lineTo(14-Math.sin(runner.frame)*8,28);
+ctx.stroke();
+
+ctx.restore();
+runner.frame+=.22;
+}
+
+function drawGround(){
+groundY=canvas.height*.75;
+
+ctx.strokeStyle="#5a54ff";
+ctx.lineWidth=2;
+ctx.shadowColor="#5a54ff";
+ctx.shadowBlur=10;
+ctx.beginPath();
+ctx.moveTo(0,groundY+35);
+ctx.lineTo(canvas.width,groundY+35);
+ctx.stroke();
+ctx.shadowBlur=0;
+}
+
+function drawObstacles(){
+ctx.fillStyle="#ff5c8a";
+ctx.shadowColor="#ff5c8a";
+ctx.shadowBlur=15;
+obstacles.forEach(o=>{
+ctx.fillRect(o.x,groundY+30-o.h,o.w,o.h);
+});
+ctx.shadowBlur=0;
+}
+
+function update(){
+if(gameOver)return;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+drawBackground();
+
+if(!gameOver){
+runner.y+=runner.vy;
+runner.vy+=gravity;
+
+if(runner.y>=groundY){
+runner.y=groundY;
+runner.vy=0;
+runner.jumping=false;
+}
+
+obstacles.forEach(o=>o.x-=speed);
+
+obstacles.forEach(o=>{
+if(
+runner.x()>o.x-10 &&
+runner.x()<o.x+o.w &&
+runner.y>groundY-o.h
+) gameOver=true;
+});
+
+score+=.04;
+speed=baseSpeed+Math.floor(score/150)*.6;
+}
+
+drawGround();
+drawRunner();
+drawObstacles();
+
+ctx.fillStyle="white";
+ctx.font="16px sans-serif";
+ctx.fillText("Score: "+Math.floor(score),20,30);
+
+if(gameOver){
+ctx.fillStyle="#ff4d6d";
+ctx.font="34px sans-serif";
+ctx.fillText("GAME OVER",canvas.width/2-100,canvas.height/2);
+ctx.font="14px monospace";
+ctx.fillText("TAP TO RESTART",canvas.width/2-60,canvas.height/2+30);
+
+canvas.onclick=reset;
+}
+
+if(!gameOver) requestAnimationFrame(update);
+
+}
+
+reset();
+update();
+</script>
+
+</body>
+</html>
